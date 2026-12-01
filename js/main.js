@@ -238,6 +238,10 @@ function parsePanelLayout(value) {
                 throw new Error("Missing closing ')'");
             }
             idx += 1;
+            // Parentheses group: '(a|b)|c' keeps a|b as one half.
+            if (nested.type === 'split') {
+                nested.grouped = true;
+            }
             return nested;
         }
 
@@ -254,7 +258,13 @@ function parsePanelLayout(value) {
         while (idx < tokens.length && (tokens[idx] === '|' || tokens[idx] === '/')) {
             let op = tokens[idx++];
             let right = parsePrimary();
-            left = {type: 'split', op: op, left: left, right: right};
+            // A chain of the same operator is one split with equal parts
+            // ('a|b|c' = three equal columns), not nested halves.
+            if (left.type === 'split' && left.op === op && !left.grouped) {
+                left.children.push(right);
+            } else {
+                left = {type: 'split', op: op, children: [left, right]};
+            }
         }
 
         return left;
@@ -273,8 +283,7 @@ function collectPanelIds(ast, out = []) {
         out.push(ast.id);
         return out;
     }
-    collectPanelIds(ast.left, out);
-    collectPanelIds(ast.right, out);
+    ast.children.forEach(child => collectPanelIds(child, out));
     return out;
 }
 
@@ -302,7 +311,7 @@ function layoutAstToString(ast) {
     if (ast.type === 'panel') {
         return ast.id;
     }
-    return `(${layoutAstToString(ast.left)}${ast.op}${layoutAstToString(ast.right)})`;
+    return `(${ast.children.map(layoutAstToString).join(ast.op)})`;
 }
 
 function buildPanelDom(ast) {
@@ -319,8 +328,7 @@ function buildPanelDom(ast) {
     let split = document.createElement('div');
     let orientation = ast.op === '|' ? 'row' : 'column';
     split.className = `panel-split ${orientation}`;
-    split.appendChild(buildPanelDom(ast.left));
-    split.appendChild(buildPanelDom(ast.right));
+    ast.children.forEach(child => split.appendChild(buildPanelDom(child)));
     return split;
 }
 
