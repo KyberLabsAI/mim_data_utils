@@ -84,6 +84,7 @@ function applyImageVisibility() {
 
 function applyImageFill() {
     camerasContainer.classList.toggle('fill-width', imageFill === 'width');
+    camerasContainer.classList.toggle('fill-stretch', imageFill === 'stretch');
 }
 
 function applySceneVisibility() {
@@ -119,6 +120,32 @@ let forcePlotRefresh = true;
 layoutDom.value = currentSession.settings.plotLayout;
 
 let scene = new Scene3D(document.getElementById('viewer'));
+
+// Key in the top-right corner of the 3d view (Logger.legend_3d): the scene
+// cannot draw text, so the producer names its markers here. Empty / null hides it.
+function renderSceneLegend(entries) {
+    const viewer = document.getElementById('viewer');
+    let box = document.getElementById('sceneLegend');
+    if (!entries || entries.length === 0) {
+        if (box) box.remove();
+        return;
+    }
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'sceneLegend';
+        box.className = 'scene-legend';
+        viewer.appendChild(box);
+    }
+    box.replaceChildren(...entries.map(e => {
+        const row = document.createElement('div');
+        const swatch = document.createElement('span');
+        swatch.className = 'scene-legend-swatch';
+        swatch.style.background = e.color;
+        row.append(swatch, document.createTextNode(e.label));
+        return row;
+    }));
+}
+renderSceneLegend(currentSession.settings.legend3d);
 
 const PANEL_LAYOUT_STORAGE_KEY = 'panelLayout';
 const DEFAULT_PANEL_LAYOUT = 't|3d/img';
@@ -519,7 +546,7 @@ function openLayoutWindow(focusTraces = false) {
     const fillRow = document.createElement('div');
     fillRow.className = 'fill-row';
     fillRow.appendChild(document.createTextNode('Fill:'));
-    ['height', 'width'].forEach(mode => {
+    ['height', 'width', 'stretch'].forEach(mode => {
         const label = document.createElement('label');
         const radio = document.createElement('input');
         radio.type = 'radio';
@@ -598,6 +625,11 @@ function openLayoutWindow(focusTraces = false) {
     }
 
     function populate() {
+        // Panels box and fill mode can change underneath (Logger.set_layout,
+        // session switch); leave the box alone while it is being edited.
+        if (document.activeElement !== input) input.value = panelLayoutValue;
+        fillRow.querySelectorAll('input').forEach(r => { r.checked = r.value === imageFill; });
+
         // Visuals: sorted image source names.
         visualsList.innerHTML = '';
         const camNames = [...cameras.keys()].sort();

@@ -986,8 +986,76 @@ class Logger(threading.Thread):
             'lookAt': look_at
         })
 
+    IMAGE_FILL_MODES = ('height', 'width', 'stretch')
+    LIVE_VIEW_MODES = ('none', 'top_left', 'top_right', 'bottom_left', 'bottom_right')
+
+    def set_layout(self, layout=None, **fields):
+        """Set what the viewer's Layout panel (the left-side panel) controls.
+
+        Takes a dict and/or keywords; only the given entries change, the rest
+        stay as they are. Each entry is a registered setting: re-applied when
+        a viewer (re)connects and kept as the session's settings, exactly as
+        if it had been set by hand in the panel.
+
+        traces               plot layout, as typed in the Traces box, e.g.
+                             'pos[0],ref[0];force[0]' (; = next plot)
+        panels               panel arrangement, as in the Panels box, e.g.
+                             '(t|3d)/img': t = time plots, 3d, img = images,
+                             m = markdown log; | side by side, / stacked
+        image_fill           'height' (fit, keep the aspect), 'width' (full
+                             width, scroll) or 'stretch' (fill it exactly)
+        hidden_images        image sources to hide, all others shown; an
+                             overlay view is ('<source>', '<overlay>')
+        hidden_point_clouds  point clouds to hide (scene names), others shown
+        scene_objects        True / False: show / hide the 3d meshes
+        live_view            {source: mode}: the newest camera frame in a
+                             corner of that source's overlay images, mode in
+                             LIVE_VIEW_MODES ('none' = off)
+
+        Example: ``logger.set_layout({'panels': '(t|3d)/img',
+        'image_fill': 'height', 'traces': 'pos[0];force[0]'})``
+        """
+        fields = {**(layout or {}), **fields}
+        payloads = {}
+        for name, value in fields.items():
+            if name in ('traces', 'panels'):
+                payloads[name] = str(value)
+            elif name == 'image_fill':
+                if value not in self.IMAGE_FILL_MODES:
+                    raise ValueError(f'image_fill={value!r}: one of {self.IMAGE_FILL_MODES}')
+                payloads[name] = value
+            elif name == 'hidden_images':
+                # Overlay views are named '<source> / <overlay>' in the viewer.
+                payloads[name] = [v if isinstance(v, str) else f'{v[0]} / {v[1]}'
+                                  for v in value]
+            elif name == 'hidden_point_clouds':
+                # Scene entries carry the '3d/' prefix of Scene.to_static_dict.
+                payloads[name] = [v if v.startswith('3d/') else '3d/' + v for v in value]
+            elif name == 'scene_objects':
+                payloads[name] = bool(value)
+            elif name == 'live_view':
+                bad = {s: m for s, m in value.items() if m not in self.LIVE_VIEW_MODES}
+                if bad:
+                    raise ValueError(f'live_view {bad}: modes are {self.LIVE_VIEW_MODES}')
+                payloads[name] = dict(value)
+            else:
+                raise ValueError(f'set_layout: unknown entry {name!r}')
+        # One registered setting per entry, so a later call that sets only
+        # some entries does not drop the others from the replay.
+        for name, payload in payloads.items():
+            self.register_setting(f'layout/{name}', 'setLayout', {name: payload})
+
     def layout(self, layout_def):
-        self.register_setting('layout', 'layout', layout_def)
+        """Plot layout only; same as ``set_layout(traces=layout_def)``."""
+        self.set_layout(traces=layout_def)
+
+    def legend_3d(self, entries):
+        """A key in the top-right corner of the 3d view (it cannot draw text
+        itself): `entries` = [(rgb, label), ...], rgb as 0-255 values. An
+        empty list removes it."""
+        self.register_setting('3dLegend', '3dLegend', [
+            {'color': '#%02x%02x%02x' % tuple(int(c) for c in rgb), 'label': str(label)}
+            for rgb, label in entries])
 
     # How often (in calls per dict) the cached classification is rebuilt from
     # scratch so that attributes added later, or attributes whose type changed,

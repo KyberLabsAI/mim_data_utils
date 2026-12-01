@@ -26,6 +26,8 @@ const BUILTIN_SESSION_SETTINGS = {
     imageOverlays: {},
     // null = leave the 3d viewers as they are; else [{position, lookAt}, ...]
     cameras3d: null,
+    // Key in the 3d view's corner (Logger.legend_3d): [{color, label}, ...] or null.
+    legend3d: null,
 };
 
 // One-time migration of the old flat localStorage keys into the "Default"
@@ -239,6 +241,7 @@ function switchSession(name) {
 
     rebuildSceneForSession(target);
     restoreSceneCameras(s.cameras3d);
+    renderSceneLegend(s.legend3d);
     applyImageVisibility();
     applyImageFill();
 

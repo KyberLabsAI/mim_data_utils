@@ -246,6 +246,15 @@ body.layout-panel-open .panel-root {
     height: auto;
 }
 
+/* Fill mode 'stretch': each image fills its panel exactly, ignoring its own
+   aspect ratio -- for producer-drawn summary plots, which the producer sizes to
+   about the panel's shape, so the stretch is slight and there are no bars. */
+.cameras-container.fill-stretch .camera-panel img,
+.cameras-container.fill-stretch .camera-panel canvas,
+.cameras-container.fill-stretch .camera-panel video {
+    object-fit: fill;
+}
+
 /* Overlay images (Logger.log_overlay): the overlay is a transparent canvas
    stacked over the image canvas with the same box and object-fit, so overlay
    pixels land on image pixels in either fill mode. */
@@ -326,6 +335,29 @@ body.layout-panel-open .panel-root {
     flex: 1;
     position: relative;
     display: block;
+}
+
+.scene-legend {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    padding: 6px 9px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.72);
+    color: rgb(50, 50, 50);
+    font: 12px Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    pointer-events: none;
+}
+
+.scene-legend-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 2px;
+    vertical-align: -1px;
 }
 
 .viewer-panel canvas {
