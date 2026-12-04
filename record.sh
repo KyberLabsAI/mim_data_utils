@@ -9,14 +9,14 @@ mkdir -p "$RECORDINGS_DIR"
 # each pause/resume starts a fresh file instead of overwriting the previous one.
 #
 # Extra args are forwarded to recorder.py, e.g.:
-#   ./record.sh --with-encode-video
-#   ./record.sh --with-encode-video 640x360 24fps
-#   ./record.sh --with-encode-video 720p 24fps
-#   ./record.sh --with-encode-video 320p
-#   ./record.sh --with-encode-video 480x360 15fps cq32   # ~50 MB per 30 min
-#   ./record.sh --with-encode-video 480x360 15fps cq32 denoise   # ~36 MB per 30 min
-#   ./record.sh --with-encode-video 480x360 15fps cq32 denoise kf5   # ~25 MB per 30 min
-#   ./record.sh --without-timeseries --with-encode-video 24fps cq34 denoise kf5   # compact 30 min recording
+#   ./record.sh --encode-video
+#   ./record.sh --encode-video 640x360 24fps
+#   ./record.sh --encode-video 720p 24fps
+#   ./record.sh --encode-video 320p
+#   ./record.sh --encode-video 480x360 15fps cq32   # ~50 MB per 30 min
+#   ./record.sh --encode-video 480x360 15fps cq32 denoise   # ~36 MB per 30 min
+#   ./record.sh --encode-video 480x360 15fps cq32 denoise kf5   # ~25 MB per 30 min
+#   ./record.sh --without-timeseries --encode-video 24fps cq34 denoise kf5   # compact 30 min recording
 # kfN: keyframe every N s (default 2). Longer = smaller file (keyframes dominate
 # at low res/fps) but coarser seeking and up to N s until a live viewer decodes.
 # denoise / denoiseN applies ffmpeg hqdn3d (default strength 4) before the

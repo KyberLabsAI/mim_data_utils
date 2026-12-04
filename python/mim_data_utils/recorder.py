@@ -35,7 +35,7 @@ _KEYFRAME_INTERVAL_S = 2
 # Measured on a D405 colour stream: cq 26 ~1.6 Mbit/s, cq 30 ~0.9, cq 34 ~0.5.
 _DEFAULT_ENCODE_CQ = 30
 
-# Named heights (16:9) for --with-encode-video SIZE args like 720p.
+# Named heights (16:9) for --encode-video SIZE args like 720p.
 _P_SIZES = {
     144: (256, 144),
     240: (426, 240),
@@ -171,7 +171,7 @@ def parse_duration(token):
 
 
 def parse_encode_video_args(tokens):
-    """Parse optional ``--with-encode-video`` tokens into
+    """Parse optional ``--encode-video`` tokens into
     ``(size, fps_limit, cq, denoise, keyframe_s)``.
 
     Tokens may be SIZE (``640x360`` / ``720p``), FPS (``24fps`` / ``24``),
@@ -208,7 +208,7 @@ def parse_encode_video_args(tokens):
             kf = parse_encode_keyframe(tok)
         else:
             raise ValueError(
-                f'unrecognized --with-encode-video argument: {tok!r} '
+                f'unrecognized --encode-video argument: {tok!r} '
                 f'(expected SIZE like 640x360/720p, FPS like 24fps, quality like cq30 '
                 f'denoise/denoiseN and/or keyframe interval like kf5)')
     return size, fps, cq, denoise, kf
@@ -1155,11 +1155,11 @@ def main():
                         help='Max file size in MB (default: 500)')
     parser.add_argument('--compression-level', type=int, default=10,
                         help='Zstandard compression level 1-22 (default: 10)')
-    parser.add_argument('--with-embed-video', action='store_true', default=False,
+    parser.add_argument('--embed-video', action='store_true', default=False,
                         help='Embed raw image/video_segment messages in the '
                              'recording (excluded by default)')
     parser.add_argument(
-        '--with-encode-video', nargs='*', default=None,
+        '--encode-video', nargs='*', default=None,
         metavar='OPT',
         help="Encode each camera's images into an H.265 .mp4 beside the "
              'recording (GPU hevc_nvenc). Optional OPT args: SIZE '
@@ -1168,9 +1168,9 @@ def main():
              '(constant quality, default cq30, higher = smaller); '
              'denoise/denoiseN (hqdn3d before encode, ~-35%% size); '
              'kfN (keyframe every N s, default 2). '
-             'Example: --with-encode-video 640×360 24fps. '
+             'Example: --encode-video 640×360 24fps. '
              'Compact 30 min recording: --without-timeseries '
-             '--with-encode-video 24fps cq34 denoise kf5')
+             '--encode-video 24fps cq34 denoise kf5')
     parser.add_argument('--without-timeseries', action='store_true', default=False,
                         help='Do not log timeseries (sample/depth) data to the '
                              'recording (logged by default)')
@@ -1197,16 +1197,16 @@ def main():
             snapshot_s = parse_duration(args.snapshot)
         except ValueError as e:
             parser.error(str(e))
-    if args.with_encode_video is not None:
+    if args.encode_video is not None:
         try:
-            parse_encode_video_args(args.with_encode_video)    # report bad options here
+            parse_encode_video_args(args.encode_video)    # report bad options here
         except ValueError as e:
             parser.error(str(e))
 
     opts = dict(max_size_mb=args.max_size, compression_level=args.compression_level,
-                embed_video=args.with_embed_video,
-                encode_video=(list(args.with_encode_video)
-                              if args.with_encode_video is not None else None),
+                embed_video=args.embed_video,
+                encode_video=(list(args.encode_video)
+                              if args.encode_video is not None else None),
                 with_timeseries=not args.without_timeseries)
     if args.path is not None:
         opts['template'] = os.path.abspath(args.path)

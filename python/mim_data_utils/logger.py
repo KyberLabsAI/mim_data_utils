@@ -1367,7 +1367,7 @@ class Logger(threading.Thread):
             encode_video: True, or record.sh's options as a string / list
                 ('480x360 15fps cq32 denoise kf5'): H.265 .mp4 per camera.
             embed_video, with_timeseries, max_size_mb, compression_level: as
-                record.sh's --with-embed-video, --without-timeseries,
+                record.sh's --embed-video, --without-timeseries,
                 --max-size, --compression-level.
             out_dir: folder (default: the server's recordings folder,
                 $MIM_RECORDINGS_DIR set by serve.sh).
