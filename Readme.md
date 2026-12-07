@@ -34,6 +34,26 @@ Note that clicking on the plot or zooming freezes the live-plotting. To resume t
 
 At this time, the plotter renders all data poins using the GPU.
 
+### Setting the layout from code
+
+`Logger.set_layout` sets what the Layout panel (left side) controls, as if it
+were set by hand there. It is kept per session and re-applied when a viewer
+(re)connects. Only the entries you pass change:
+
+```python
+logger.set_layout({
+    'traces': 'pos[0],ref[0];force[0]',    # the Traces box
+    'panels': '(t|3d)/img',                # the Panels box: t, 3d, img, m; | side by side, / stacked
+    'image_fill': 'height',                # 'height' | 'width' | 'stretch'
+    'hidden_images': ['cam1', ('cam0', 'boxes')],   # (source, overlay) = an overlay view
+    'hidden_point_clouds': ['depth'],
+    'scene_objects': True,                 # show the 3d meshes
+    'live_view': {'cam0': 'top_left'},     # newest frame in a corner of cam0's overlays
+})
+```
+
+`logger.layout(s)` is the same as `set_layout(traces=s)`.
+
 Memory: traces are stored in chunks of 1024 samples (float32 values, float64
 times). Once a chunk is full, a column whose values are all the same is kept as
 one number and identical time columns are shared between series (lossless;

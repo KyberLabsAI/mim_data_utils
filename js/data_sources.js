@@ -150,6 +150,68 @@ function parseSampleBatch(sd, data) {
     return false;
 }
 
+// One Logger.set_layout entry: stored in the session's settings (the same
+// fields the Layout panel persists), and applied when the session is shown.
+function applyLayoutField(sd, active, field, value) {
+    const s = sd.settings;
+    switch (field) {
+        case 'traces':
+            s.plotLayout = value;
+            if (active) {
+                layoutDom.value = value;
+                updateLayout();
+            }
+            return;
+        case 'panels':
+            s.panelLayout = value;
+            if (active) {
+                try {
+                    applyPanelLayout(value, false);
+                } catch (err) {
+                    console.warn('Invalid panel layout from producer:', err);
+                }
+            }
+            return;
+        case 'image_fill':
+            s.imageFill = value;
+            if (active) {
+                imageFill = value;
+                applyImageFill();
+            }
+            return;
+        case 'hidden_images':
+            s.disabledImageSources = [...value];
+            if (active) {
+                disabledImageSources = new Set(value);
+                applyImageVisibility();
+            }
+            return;
+        case 'hidden_point_clouds':
+            s.disabledPointClouds = [...value];
+            if (active) {
+                disabledPointClouds = new Set(value);
+                applySceneVisibility();
+            }
+            return;
+        case 'scene_objects':
+            s.sceneObjectsHidden = !value;
+            if (active) {
+                sceneObjectsHidden = !value;
+                applySceneVisibility();
+            }
+            return;
+        case 'live_view': {
+            const overlays = s.imageOverlays = s.imageOverlays || {};
+            Object.entries(value).forEach(([source, mode]) => {
+                (overlays[source] = overlays[source] || {liveView: 'none'}).liveView = mode;
+            });
+            if (active) imageOverlays = cloneImageOverlays(overlays);
+            return;
+        }
+    }
+    console.warn('Unknown layout entry:', field);
+}
+
 // A setting is a viewer configuration the producer registered for the session.
 // It arrives both live and as part of the setup replay a reconnecting viewer
 // gets, so applying one must be idempotent. Producer settings also update the
@@ -189,14 +251,23 @@ function applySetting(sd, name, payload) {
             return false;
         }
 
-        case 'layout':
-            sd.settings.plotLayout = payload;
+        case '3dLegend':
+            sd.settings.legend3d = payload;
             persistSessionSettings(sd);
-            if (active) {
-                layoutDom.value = payload;
-                updateLayout();
-            }
+            if (active) renderSceneLegend(payload);
             return false;
+
+        // Logger.set_layout: {entry: value} for the Layout panel's controls.
+        case 'setLayout':
+            Object.entries(payload).forEach(([field, value]) =>
+                applyLayoutField(sd, active, field, value));
+            persistSessionSettings(sd);
+            if (active) refreshSessionsUI();   // the open panel shows the change
+            return false;
+
+        // Older producers / recordings: Logger.layout before set_layout.
+        case 'layout':
+            return applySetting(sd, 'setLayout', {traces: payload});
     }
 
     console.warn('Unknown setting:', name);
