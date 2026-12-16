@@ -873,7 +873,9 @@ class Recorder:
 
     def capture_begin(self, average=None, average_s=None):
         """The _begin frames. With `average`, they combine all frames of the next
-        `average_s` seconds (blocks that long while data keeps recording)."""
+        `average_s` seconds (blocks that long and for the combining / PNG
+        writing after it; RecordingManager runs it in its own thread so the
+        data stops at the recording's duration)."""
         self._capture_frames('_begin', average, average_s)
 
     def deactivate(self):
@@ -1035,21 +1037,37 @@ class RecordingManager:
 
     def _run(self, r):
         try:
-            r.recorder.capture_begin(r.average, r.duration if r.average else None)
+            # The _begin frames are taken in their own thread: averaging them
+            # (and writing the PNGs) takes longer than the averaging window, and
+            # the data must stop at `duration`, not when the images are done.
+            cap = threading.Thread(target=r.recorder.capture_begin,
+                                   args=(r.average, r.duration if r.average else None),
+                                   daemon=True, name=f'capture-{r.prefix}')
+            cap.start()
             if r.duration is not None:
                 remaining = r.duration - (time.time() - r.t_start)
                 if remaining > 0:
                     r.stop_event.wait(remaining)
+                self._end_stream(r)
             else:
                 while not r.stop_event.wait(0.5):
                     if not r.recorder.is_recording:     # size limit reached
                         break
+            cap.join()
             self._finish(r)
         except Exception as e:
             print(f'[recorder] {r.prefix}: {e}')
             with self._lock:
                 r.state = 'done'
                 r.t_done = time.time()
+                self._refresh_active()
+
+    def _end_stream(self, r):
+        """Stop taking the stream (file stays open for the _begin frames)."""
+        with self._lock:
+            if r.state == 'active':
+                r.recorder.deactivate()
+                r.state = 'finalizing'
                 self._refresh_active()
 
     def _finish(self, r):

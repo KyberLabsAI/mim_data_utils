@@ -1427,8 +1427,9 @@ class Logger(threading.Thread):
         request and returns right away. Several recordings may run at once.
 
         Args:
-            duration: seconds (or '0.5s' / '100ms'); stops by itself after it.
-                None: until stop_recording(prefix).
+            duration: seconds (or '0.5s' / '100ms'); stops by itself after it
+                (the data covers `duration`; averaged _begin images may be
+                written ~1-2 s later). None: until stop_recording(prefix).
             snapshot: no _end frames; without a duration, 1 s.
             average: True / 'mean' / 'median': the _begin images combine every
                 frame of the duration (static scene); needs a duration.
